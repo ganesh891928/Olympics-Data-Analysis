@@ -14,7 +14,7 @@ def home():
     ui.header("Olympics Analytics",
               "128 years of Summer Games: explore the history, then predict what comes next.")
     ui.metrics({"Summer Games": df["Year"].nunique(), "Countries": df["region"].nunique(),
-                "Athletes": f"{df['ID'].nunique():,}", "Medals awarded": f"{len(medals):,}"})
+                "Athletes": f"{df['ID'].nunique() / 1000:.1f}K", "Medals awarded": f"{len(medals):,}"})
     left, right = st.columns([3, 2], gap="large")
     with left:
         ui.medal_bars(analysis.medal_tally(medals).head(10), "Most successful countries", 420)
