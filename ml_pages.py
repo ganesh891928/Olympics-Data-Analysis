@@ -9,7 +9,7 @@ import ml
 
 @st.cache_resource(show_spinner="Training and backtesting the country models…")
 def country_bundle(_df):
-    table = ml.country_table(_df)
+    table = ml.country_table(_df, ml.official_medals())
     scores, best, backtest = ml.evaluate_country_models(table)
     return table, scores, best, backtest, ml.fit_country_model(table, best)
 
@@ -25,15 +25,19 @@ def country_forecast_page(df):
     table, scores, best, backtest, model = country_bundle(df)
     st.title("Medal Forecast by Country")
     st.caption("How many medals will a country win at the next Games? "
-               "Data ends in 2016, so the forecast is for 2020.")
+               "Data covers Games up to Paris 2024, so the forecast is for Los Angeles 2028.")
 
     forecast_tab, whatif_tab, score_tab = st.tabs(
-        ["2020 forecast", "What-if simulator", "How good is it?"])
+        ["2028 forecast", "What-if simulator", "How good is it?"])
     future = ml.next_games_features(table)
     future["forecast"] = model.predict(future)
+    # neutral and refugee teams are not countries
+    future = future[~future["region"].isin(["Individual Neutral Athletes", "Refugee Olympic Team"])]
 
     with forecast_tab:
-        st.write("Scenario: each country sends the same squad as in 2016 and Japan is host.")
+        st.write("Scenario: each country sends the same squad as in 2024 (France, the 2024 host, "
+                 "goes back to its 2020 squad size) and the USA is host. "
+                 "Russia did not compete as a team in 2024, so it is not listed.")
         top = future.nlargest(20, "forecast")
         fig = px.bar(top.sort_values("forecast"), x="forecast", y="region",
                      orientation="h", height=600,
@@ -41,10 +45,10 @@ def country_forecast_page(df):
         st.plotly_chart(fig, width="stretch")
         out = future.sort_values("forecast", ascending=False)[
             ["region", "prev_medals", "forecast"]]
-        out.columns = ["Country", "Medals in last Games", "Forecast 2020"]
+        out.columns = ["Country", "Medals in last Games", "Forecast 2028"]
         st.dataframe(out.round(1), hide_index=True, width="stretch")
         st.download_button("Download forecast (CSV)", out.round(2).to_csv(index=False),
-                           "medal_forecast_2020.csv", "text/csv")
+                           "medal_forecast_2028.csv", "text/csv")
 
     with whatif_tab:
         countries = future.sort_values("region")["region"].tolist()
@@ -99,19 +103,17 @@ def athlete_predictor_page(df):
         with c1:
             sports = sorted(latest["Sport"].unique())
             sport = st.selectbox("Sport", sports, index=sports.index("Athletics"))
-            sex = st.radio("Sex", sorted(latest[latest["Sport"] == sport]["Sex"].unique()),
+            sex = st.radio("Sex", sorted(latest[latest["Sport"] == sport]["Sex"].dropna().unique()),
                            horizontal=True)
             pool = latest[(latest["Sport"] == sport) & (latest["Sex"] == sex)]
-            event = st.selectbox("Event", sorted(pool["Event"].unique()))
+            event = st.selectbox("Event", sorted(pool["Event"].unique(), key=lambda e: ("Mixed" in e, e)))
             countries = sorted(data["region"].unique())
             country = st.selectbox("Country", countries, index=countries.index("India"))
         entrants = pool[pool["Event"] == event]
-        typical = entrants[["Age", "Height", "Weight"]].median().fillna(
-            pool[["Age", "Height", "Weight"]].median())
+        ages = entrants["Age"].dropna()
+        typical_age = int(ages.median()) if len(ages) else int(pool["Age"].median())
         with c2:
-            age = st.slider("Age", 12, 70, int(typical["Age"]), key=f"age_{event}")
-            height = st.slider("Height (cm)", 130, 230, int(typical["Height"]), key=f"h_{event}")
-            weight = st.slider("Weight (kg)", 30, 180, int(typical["Weight"]), key=f"w_{event}")
+            age = st.slider("Age", 12, 70, typical_age, key=f"age_{event}")
             past_games = st.number_input("Previous Olympics attended", 0, 8, 0)
             past_medals = st.number_input("Previous Olympic medals", 0, 30, 0,
                                           disabled=past_games == 0)
@@ -121,7 +123,7 @@ def athlete_predictor_page(df):
         record = data[(data["region"] == country) & (data["Sport"] == sport)]["won"]
         team_size = int(round(entrants.groupby("region").size().median()))
         row = pd.DataFrame([{
-            "Sex": sex, "Sport": sport, "Age": age, "Height": height, "Weight": weight,
+            "Sex": sex, "Sport": sport, "Age": age,
             "is_host": int(is_host), "past_games": past_games,
             "past_medals": past_medals if past_games else 0,
             "country_sport_rate": record.mean() if len(record) else np.nan,
@@ -131,7 +133,7 @@ def athlete_predictor_page(df):
 
         m1, m2 = st.columns(2)
         m1.metric("Chance of a medal", f"{probability:.1%}")
-        m2.metric("Average entrant in this event (2016)", f"{average:.1%}")
+        m2.metric("Average entrant in this event (2024)", f"{average:.1%}")
         st.progress(float(probability))
         if len(record):
             st.caption(f"{country} has {len(record):,} past entries in {sport}, "

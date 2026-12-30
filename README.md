@@ -1,6 +1,6 @@
 # Olympics Data Analysis and Medal Prediction
 
-Explore 120 years of Summer Olympics history (1896–2016) and predict medals with
+Explore 128 years of Summer Olympics history (1896–2024) and predict medals with
 machine learning.
 
 **Live app:** https://olympics-data-analysis-qyrk3pp2fkzwin7jlb3v8h.streamlit.app/
@@ -13,13 +13,13 @@ machine learning.
 | Overall Analysis | How have the Games grown? |
 | Country wise Analysis | Where is a country strong? |
 | Athlete wise Analysis | Age, height, weight and gender patterns |
-| **Medal Forecast (ML)** | How many medals will each country win in 2020? With a what-if simulator |
+| **Medal Forecast (ML)** | How many medals will each country win in 2028? With a what-if simulator |
 | **Athlete Medal Predictor (ML)** | What is an athlete's chance of a medal in an event? |
 
 ## Method
 
 - **No leakage:** every feature uses only past Games and the entry list.
-- **Time-based testing:** models are tested on 2012 and 2016, which they never train on.
+- **Time-based testing:** models are tested on 2020 and 2024, which they never train on.
 - **Baselines first:** each model is compared with a simple rule.
 
 ### 1. Country medal forecast (regression)
@@ -27,37 +27,53 @@ machine learning.
 Features: previous two medal counts, previous gold, squad size, events and sports
 entered, share of women, host flag and number of events held. Ridge regression and
 random forest predict the *change* from the previous Games. The model is chosen by
-walk-forward validation on 2000–2008.
+walk-forward validation on 2008–2016.
 
 | Model | Validation MAE | Test MAE | Test RMSE | Test R² |
 |---|---|---|---|---|
-| Baseline: same as last Games | 1.286 | 1.276 | 3.044 | 0.947 |
-| Ridge regression | 1.495 | 1.377 | 3.103 | 0.945 |
-| **Random forest** (chosen) | 1.224 | 1.308 | 2.965 | 0.950 |
+| Baseline: same as last Games | 1.362 | 1.512 | 3.550 | 0.938 |
+| Ridge regression | 1.406 | 1.446 | 2.987 | 0.956 |
+| **Random forest** (chosen) | 1.310 | 1.341 | 3.039 | 0.955 |
 
-**Honest reading:** the random forest only roughly matches the baseline. It has a
-slightly worse MAE and a slightly better RMSE on the test Games. The last medal
-count already explains most of the result, so the high R² is not evidence of a
-strong model on its own.
+On the unseen 2020 and 2024 Games the random forest's average error is about 11%
+lower than the baseline's. The margin was much smaller on validation (about 4%),
+and on 2012 and 2016 it did not beat the baseline on MAE, so treat the gain as modest.
 
 ### 2. Athlete medal probability (classification)
 
-Features: sport, sex, age, height, weight, host flag, past Games and medals, the
+Features: sport, sex, age, host flag, past Games and medals, the
 country's past medal rate in the sport, team size and number of competitors.
 
 | Model | ROC AUC | PR AUC | Brier |
 |---|---|---|---|
-| Baseline: overall medal rate | 0.500 | 0.149 | 0.127 |
-| Logistic regression | 0.807 | 0.436 | 0.105 |
-| **Gradient boosting** | 0.820 | 0.477 | 0.101 |
+| Baseline: overall medal rate | 0.500 | 0.162 | 0.136 |
+| Logistic regression | 0.797 | 0.438 | 0.113 |
+| **Gradient boosting** | 0.816 | 0.475 | 0.108 |
+
+Height and weight are not used: they are missing for most 2020 and 2024 rows.
 
 The strongest signals are the country's record in the sport, team size and the
 number of competitors. The predicted probabilities are close to the observed medal
 rates (see the calibration chart in the app).
 
+## Data
+
+| Years | Source |
+|---|---|
+| 1896–2016 | `athlete_events.csv` ([rgriff23/Olympic_history](https://github.com/rgriff23/Olympic_history)) |
+| 2020, 2024 entries | [moderndive/olympicAthletes](https://github.com/moderndive/olympicAthletes), Olympedia data, CC BY 4.0 |
+| 2020 team medals | [KeithGalli/Olympics-Dataset](https://github.com/KeithGalli/Olympics-Dataset), MIT |
+| 2024 medals | Official results, mirrored from the Kaggle Paris 2024 dataset in [simjoshi/Olympic_Data_Analysis](https://github.com/simjoshi/Olympic_Data_Analysis) |
+
+`build_data.py` rebuilds `data/summer_2020_2024.csv` and checks it against the medal
+table: Paris 2024 matches for all 1,044 medals; Tokyo 2020 has 1,074 of 1,080. The
+country model uses the official table itself.
+
 ## Limitations
 
-- The data ends in 2016, so the 2020 forecast assumes the same squads as 2016.
+- The 2028 forecast assumes the same squads as 2024, except that France returns to its 2020 squad size.
+- China's totals include Hong Kong, following the region mapping in `noc_regions.csv`. Russia did not compete as a team in 2024 and is not forecast.
+- Athletes are matched across sources by name, sex and birth year, so some past records are missed.
 - Injuries, current form, funding and qualification results are not in the data.
 - Team sports appear as one row per athlete, so large teams weigh more in the athlete model.
 - The what-if simulator shows model behaviour, not cause and effect.
@@ -75,6 +91,7 @@ python evaluate.py   # reproduce the scores above
 ```
 App.py            Streamlit app
 preprocessor.py   Data cleaning
+build_data.py     Builds the 2020 and 2024 data
 helper.py         Analysis queries
 ml.py             Features, models and backtests
 ml_pages.py       Prediction pages

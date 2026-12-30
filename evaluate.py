@@ -4,7 +4,7 @@ import preprocessor
 
 df = preprocessor.preprocess()
 
-table = ml.country_table(df)
+table = ml.country_table(df, ml.official_medals())
 scores, best, _ = ml.evaluate_country_models(table)
 print("Country medal forecast, test Games", ml.TEST_YEARS)
 print(scores.round(3).to_string())

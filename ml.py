@@ -24,8 +24,9 @@ HOSTS = {1956: "Australia", 1960: "Italy", 1964: "Japan", 1968: "Mexico",
          2020: "Japan", 2024: "France", 2028: "USA", 2032: "Australia"}
 
 FIRST_TRAIN_YEAR = 1964
-VALIDATION_YEARS = [2000, 2004, 2008]   # used to choose the model
-TEST_YEARS = [2012, 2016]               # used only to report its score
+NEXT_GAMES = 2028
+VALIDATION_YEARS = [2008, 2012, 2016]   # used to choose the model
+TEST_YEARS = [2020, 2024]               # used only to report its score
 
 # --------------------------------------------------------------------------
 # Country medal forecast (regression)
@@ -35,8 +36,11 @@ COUNTRY_FEATURES = ["prev_medals", "prev2_medals", "prev_gold", "athletes",
                     "is_host", "events_held"]
 
 
-def country_table(df):
-    """One row per country per Summer Games."""
+def country_table(df, official=None):
+    """One row per country per Summer Games.
+
+    `official` (year, noc, gold, total) replaces counts derived from athlete rows.
+    """
     keys = ["region", "Year"]
     entries = df.groupby(keys).agg(events_entered=("Event", "nunique"),
                                    sports=("Sport", "nunique"))
@@ -50,6 +54,13 @@ def country_table(df):
         ["Year", "NOC", "Event", "Medal"])
     entries["medals"] = medals.groupby(keys).size()
     entries["gold"] = medals[medals["Medal"] == "Gold"].groupby(keys).size()
+    if official is not None:
+        regions = df.drop_duplicates(["Year", "NOC"]).set_index(["Year", "NOC"])["region"]
+        rows = official.join(regions, on=["year", "noc"]).rename(columns={"year": "Year"})
+        totals = rows.groupby(["region", "Year"])[["total", "gold"]].sum()
+        covered = entries.index.get_level_values("Year").isin(official["year"])
+        entries.loc[covered, "medals"] = totals["total"].reindex(entries.index[covered])
+        entries.loc[covered, "gold"] = totals["gold"].reindex(entries.index[covered])
     table = entries.fillna({"medals": 0, "gold": 0}).reset_index()
     table = table.sort_values(keys).reset_index(drop=True)
 
@@ -120,6 +131,10 @@ def _regression_scores(result):
             "R²": r2_score(y, p)}
 
 
+def official_medals():
+    return pd.read_csv("data/official_medals_2020_2024.csv")
+
+
 def evaluate_country_models(table):
     rows, test_results = [], {}
     for name, model in country_models().items():
@@ -137,10 +152,23 @@ def fit_country_model(table, name):
     return country_models()[name].fit(table[table["Year"] >= FIRST_TRAIN_YEAR])
 
 
-def next_games_features(table, year=2020):
-    """Scenario for the Games after the data ends: same squads as last time."""
-    last = table[table["Year"] == table["Year"].max()]
-    future = last.assign(
+def next_games_features(table, year=NEXT_GAMES):
+    """Scenario for the Games after the data ends: same squads as last time.
+
+    A host's squad is unusually large, so the last host goes back to the squad it
+    sent the time before.
+    """
+    last_year = table["Year"].max()
+    last = table[table["Year"] == last_year].set_index("region")
+    host = HOSTS.get(last_year)
+    squad = ["athletes", "events_entered", "sports", "female_share"]
+    scenario = last.copy()
+    before = table[(table["region"] == host) & (table["Year"] < last_year)]
+    if host in last.index and len(before):
+        for column in squad:
+            scenario.loc[host, column] = before.iloc[-1][column]
+    scenario, last = scenario.reset_index(), last.reset_index()
+    future = scenario.assign(
         Year=year, prev2_medals=last["prev_medals"], prev_medals=last["medals"],
         prev_gold=last["gold"], prev_athletes=last["athletes"],
         is_host=(last["region"] == HOSTS.get(year)).astype(int))
@@ -150,7 +178,7 @@ def next_games_features(table, year=2020):
 # --------------------------------------------------------------------------
 # Athlete medal probability (classification)
 # --------------------------------------------------------------------------
-NUMERIC = ["Age", "Height", "Weight", "is_host", "past_games", "past_medals",
+NUMERIC = ["Age", "is_host", "past_games", "past_medals",
            "country_sport_rate", "team_size", "competitors"]
 CATEGORICAL = ["Sex", "Sport"]
 ATHLETE_FEATURES = NUMERIC + CATEGORICAL
@@ -158,8 +186,8 @@ ATHLETE_FEATURES = NUMERIC + CATEGORICAL
 
 def athlete_table(df):
     """One row per athlete per event, with history taken from earlier Games only."""
-    data = df[["ID", "Year", "region", "Sport", "Event", "Sex", "Age", "Height",
-               "Weight", "Medal"]].copy()
+    # height and weight are left out: they are missing for most 2020 and 2024 rows
+    data = df[["ID", "Year", "region", "Sport", "Event", "Sex", "Age", "Medal"]].copy()
     data["won"] = data["Medal"].notna().astype(int)
 
     # athlete history
