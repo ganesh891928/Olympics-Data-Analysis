@@ -1,5 +1,8 @@
-streamlit
-plotly
-seaborn
-matplotlib
-scipy
+streamlit>=1.50
+pandas>=2.2
+numpy>=1.26
+plotly>=5.20,<7
+seaborn>=0.13
+matplotlib>=3.8
+scipy>=1.11
+scikit-learn>=1.5

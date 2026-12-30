@@ -15,6 +15,9 @@ def preprocess():
     # Merge safely
     df = df.merge(region_df, on="NOC", how="left")
 
+    # A few NOC codes have no region (e.g. SGP); fall back to the team name
+    df["region"] = df["region"].fillna(df["Team"])
+
     # Drop duplicate rows if any
     df.drop_duplicates(inplace=True)
 

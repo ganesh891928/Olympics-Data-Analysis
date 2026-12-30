@@ -88,7 +88,7 @@ def get_successful_athletes(df, sport=None):
     return grouped.head(20)
 def yearwise_medal_tally(df,country):
     temp_df = df.dropna(subset=["Medal"])
-    temp_df.drop_duplicates(subset=['Team', "NOC", 'Games', 'Year', 'City', 'Sport', 'Event', 'Medal'], inplace=True)
+    temp_df = temp_df.drop_duplicates(subset=['Team', "NOC", 'Games', 'Year', 'City', 'Sport', 'Event', 'Medal'])
     new_df = temp_df[temp_df["region"] == country]
     final_df = new_df.groupby("Year").count()['Medal'].reset_index()
     return final_df
@@ -103,8 +103,8 @@ def most_successful_countrywise(df,sel_country):
         .sort_values(by="Total Medals", ascending=False))
     return grouped.head(10)
 def Weight_V_height(df,sport):
-    athlete_df=df.drop_duplicates(subset=["Name","region"])
-    athlete_df["Medal"].fillna("NO Medal",inplace=True)
+    athlete_df=df.drop_duplicates(subset=["Name","region"]).copy()
+    athlete_df["Medal"] = athlete_df["Medal"].fillna("No Medal")
     if sport!="Overall":
         temp_df=athlete_df[athlete_df["Sport"]==sport]
         return temp_df
