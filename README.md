@@ -63,11 +63,16 @@ rates (see the calibration chart in the app).
 | 1896–2016 | `athlete_events.csv` ([rgriff23/Olympic_history](https://github.com/rgriff23/Olympic_history)) |
 | 2020, 2024 entries | [moderndive/olympicAthletes](https://github.com/moderndive/olympicAthletes), Olympedia data, CC BY 4.0 |
 | 2020 team medals | [KeithGalli/Olympics-Dataset](https://github.com/KeithGalli/Olympics-Dataset), MIT |
-| 2024 medals | Official results, mirrored from the Kaggle Paris 2024 dataset in [simjoshi/Olympic_Data_Analysis](https://github.com/simjoshi/Olympic_Data_Analysis) |
+| 2024 medals | [Paris 2024 Olympic Summer Games](https://www.kaggle.com/datasets/piterfm/paris-2024-olympic-summer-games) by Petro Ivaniuk, CC BY-NC-SA 4.0, downloaded from the copy in [simjoshi/Olympic_Data_Analysis](https://github.com/simjoshi/Olympic_Data_Analysis) |
 
 `build_data.py` rebuilds `data/summer_2020_2024.csv` and checks it against the medal
 table: Paris 2024 matches for all 1,044 medals; Tokyo 2020 has 1,074 of 1,080. The
 country model uses the official table itself.
+
+**Data licence:** `data/summer_2020_2024.csv` is shared under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so it is for
+non-commercial use only. Full credits and the changes made are in
+[data/LICENSE.md](data/LICENSE.md).
 
 ## Limitations
 
