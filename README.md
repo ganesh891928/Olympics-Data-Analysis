@@ -9,12 +9,13 @@ machine learning.
 
 | Page | What it answers |
 |---|---|
-| Medal Tally | Who won what, by year and country? |
-| Overall Analysis | How have the Games grown? |
-| Country wise Analysis | Where is a country strong? |
-| Athlete wise Analysis | Age, height, weight and gender patterns |
-| **Medal Forecast (ML)** | How many medals will each country win in 2028? With a what-if simulator |
-| **Athlete Medal Predictor (ML)** | What is an athlete's chance of a medal in an event? |
+| Overview | Headline numbers, top countries and the 2028 forecast |
+| Medal tally | Who won what, by Games and country? |
+| Trends | How have the Games grown? Who are the top athletes? |
+| Country profile | Where is a country strong? |
+| Athletes | Age, height and weight patterns |
+| **Medal forecast (ML)** | How many medals will each country win in 2028? With a what-if simulator |
+| **Athlete predictor (ML)** | What is an athlete's chance of a medal in an event? |
 
 ## Method
 
@@ -88,21 +89,38 @@ non-commercial use only. Full credits and the changes made are in
 ```bash
 pip install -r requirements.txt
 streamlit run App.py
-python evaluate.py   # reproduce the scores above
+```
+
+The app loads ready-made files from `artifacts/`, so it opens without training anything.
+After changing the data or the models:
+
+```bash
+python prepare.py    # rebuild artifacts/
+python evaluate.py   # print the scores above
+pip install pytest && pytest
+```
+
+Or with Docker:
+
+```bash
+docker build -t olympics . && docker run -p 7860:7860 olympics
 ```
 
 ## Project structure
 
 ```
-App.py            Streamlit app
-preprocessor.py   Data cleaning
-build_data.py     Builds the 2020 and 2024 data
-helper.py         Analysis queries
+App.py            Navigation
+views/            Explore and prediction pages
+ui.py             Theme, charts and data loading
+analysis.py       Queries (no Streamlit, tested)
 ml.py             Features, models and backtests
-ml_pages.py       Prediction pages
+preprocessor.py   Data cleaning
+prepare.py        Builds the files the app loads
+build_data.py     Builds the 2020 and 2024 data
 evaluate.py       Prints model scores
+tests/            Data, leakage and page tests
 ```
 
 ## Tech stack
 
-Python, pandas, scikit-learn, Streamlit, Plotly, Seaborn
+Python, pandas, scikit-learn, Streamlit, Plotly, pytest, Docker

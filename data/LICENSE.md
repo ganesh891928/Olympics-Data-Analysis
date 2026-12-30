@@ -26,6 +26,12 @@ The sources' authors do not endorse this project. Olympic results originate with
 the International Olympic Committee, which may hold rights that these licences do
 not cover.
 
+## `../artifacts/`
+
+The files in `artifacts/` are built from the data above together with
+`athlete_events.csv`. The parts derived from `summer_2020_2024.csv` are shared
+under the same CC BY-NC-SA 4.0 licence.
+
 ## `official_medals_2020_2024.csv`
 
 Medal totals taken from [olympicAthletes](https://github.com/moderndive/olympicAthletes)
